@@ -240,3 +240,28 @@ def test_demo_launcher(monkeypatch):
     with pytest.raises(SystemExit, match="HTTP 401") as exc:
         launcher.check(env[launcher.KEY])
     assert "mock-openai-key" not in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "code", ["insufficient_quota", "project_spend_limit_exceeded", "credit_balance_exhausted"]
+)
+def test_no_retry_or_response_leak_for_quota(http, code):
+    replies, calls = http
+    replies.append(
+        httpx.Response(429, json={"error": {"code": code, "message": "private details"}})
+    )
+    with pytest.raises(RateLimit, match=code) as exc:
+        llm_provider(LLMConfig(provider="jan", model="x", max_retries=2)).review("a", "b")
+    assert len(calls) == 1 and "private details" not in str(exc.value)
+
+
+def test_transient_limit_retries(http):
+    replies, calls = http
+    replies.extend(
+        [
+            httpx.Response(429, json={"error": {"code": "rate_limit_exceeded"}}),
+            {"choices": [{"message": {"content": '{"findings":[]}'}}]},
+        ]
+    )
+    llm_provider(LLMConfig(provider="jan", model="x", max_retries=1)).review("a", "b")
+    assert len(calls) == 2

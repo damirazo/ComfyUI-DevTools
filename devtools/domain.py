@@ -191,6 +191,7 @@ class Run(Model):
     skipped: list[str] = []
     errors: list[str] = []
     metrics: list[Metrics] = []
+    schema_valid: bool | None = None
 
 
 class Findings(Model):

@@ -2,6 +2,7 @@ from . import reporting as rep
 from . import review as rev
 from . import services as svc
 from .analyzers import analyze
+from .comparison import compare
 from .domain import GitConfig, LLMConfig
 from .llm import PRESETS, llm_provider
 
@@ -334,6 +335,33 @@ register(
     dict(report=report[0], markdown="STRING", json="STRING", summary="STRING"),
     lambda **kw: rep.build_report(**{"requirements": None, "context_stats": "", **kw}),
     dict(requirements=req, context_stats=("STRING", {"forceInput": True})),
+)
+
+
+def comparison(**kwargs):
+    data = compare(**kwargs).model_dump_json()
+    return {"ui": {"comparison": [data]}, "result": (data,)}
+
+
+register(
+    "Comparison",
+    "Model Comparison",
+    "Reporting",
+    dict(
+        ctx=ctx,
+        a=llm,
+        b=llm,
+        preset=combo("requirements", "quality", "architecture", "orm", "tests", "security"),
+        language=text("ru"),
+        instructions=text("", True),
+        monitor_gpu=flag(),
+        refresh=num(0),
+    ),
+    dict(json="STRING"),
+    comparison,
+    {"c": llm},
+    output=True,
+    fresh=True,
 )
 
 

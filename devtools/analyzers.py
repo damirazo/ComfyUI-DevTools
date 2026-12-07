@@ -37,8 +37,23 @@ def invoke(cmd, source):
     return json.loads(proc.stdout)
 
 
+SQL_RULES = {
+    "sql_commit_in_loop": (
+        "Частичная запись при сбое в цикле",
+        "reliability",
+        "Если операция должна быть атомарной, объедините все записи в одну транзакцию с откатом при ошибке.",
+    ),
+    "sql_select_in_loop": (
+        "Возможный N+1 при чтении связанных записей",
+        "performance",
+        "Загрузите связанные строки одним запросом и сгруппируйте их по ключу либо используйте JOIN.",
+    ),
+}
+
+
 def python_ast(path, source, configuration):
     if configuration and set(configuration.split(",")) - {
+        *SQL_RULES,
         "bare_except",
         "mutable_default",
         "syntax",
@@ -99,17 +114,20 @@ def analyze(
                 for n, code, message in raw[path]:
                     if changed_only and n not in run.ranges[path]:
                         continue
+                    title, category, suggestion = SQL_RULES.get(
+                        code, (code, "quality", "Correct the reported Python violation " + code)
+                    )
                     out.findings.append(
                         Issue(
                             location=Location(file=path, start_line=n, end_line=n, side="new"),
                             severity="major" if code in ("syntax", "invalid-syntax") else "minor",
-                            category="quality",
-                            title=code,
+                            category=category,
+                            title=title,
                             description=redact(message),
                             evidence=lines[n - 1] if 0 < n <= len(lines) else "",
                             source=run.source,
                             reviewer=analyzer,
-                            suggestion="Correct the reported Python violation " + code,
+                            suggestion=suggestion,
                         )
                     )
             if not run.ranges:
@@ -119,6 +137,6 @@ def analyze(
             run.errors.append("Install " + analyzer + " in ComfyUI environment")
         except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired, KeyError) as e:
             run.status = "error"
-            run.errors.append(type(e).__name__ + " — check analyzer configuration and timeout")
+            run.errors.append(type(e).__name__ + " вЂ” check analyzer configuration and timeout")
     run.seconds = monotonic() - start
     return out, redact(json.dumps(raw)), run.model_dump_json()

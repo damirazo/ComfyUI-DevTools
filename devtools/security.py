@@ -40,6 +40,10 @@ class InvalidResponse(ReviewError):
     pass
 
 
+class InvalidSchema(InvalidResponse):
+    pass
+
+
 class BudgetExceeded(ReviewError):
     pass
 

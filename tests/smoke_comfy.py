@@ -27,6 +27,21 @@ live_api, _ = graph("github_openai")
 valid = asyncio.run(execution.validate_prompt("github_openai", live_api, None))
 assert valid[0] and not valid[3], valid
 
+comparison_api, _ = graph("model_comparison")
+valid = asyncio.run(execution.validate_prompt("model_comparison", comparison_api, None))
+assert valid[0] and not valid[3], valid
+for node in comparison_api.values():
+    if node["class_type"] == "DevToolsGit":
+        node["inputs"].update(provider="fixture", repository="broken")
+    elif node["class_type"] == "DevToolsLLM":
+        node["inputs"].update(provider="fixture", model="demo")
+    elif node["class_type"] == "DevToolsComparison":
+        node["inputs"]["monitor_gpu"] = False
+executor.execute(comparison_api, "comparison", execute_outputs=valid[2])
+assert executor.success, executor.status_messages
+rows = json.loads(next(iter(executor.history_result["outputs"].values()))["comparison"][0])["rows"]
+assert len(rows) == 3 and all(r["status"] == "success" for r in rows)
+print("model_comparison: 3 fixture runs")
 for kind in ("minimal", "offline", "full", "fixed", "lazy"):
     api, _ = graph("full" if kind == "fixed" else kind)
     if kind == "fixed":

@@ -25,6 +25,39 @@ def credential(name, base):
     return value
 
 
+def rate_limit(response: httpx.Response) -> tuple[str, bool]:
+    """Return a safe diagnostic and whether retrying can help. Never echo the API body."""
+    try:
+        data = response.json()
+    except (ValueError, UnicodeError):
+        data = {}
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        error = {}
+    code, kind = error.get("code"), error.get("type")
+    limits = {
+        "credit_balance_exhausted": "Исчерпан баланс API.",
+        "organization_spend_limit_exceeded": "Достигнут лимит расходов организации.",
+        "project_spend_limit_exceeded": "Достигнут лимит расходов проекта.",
+        "api_key_spend_limit_exceeded": "Достигнут лимит расходов API-ключа.",
+        "organization_usage_limit_exceeded": "Исчерпана квота организации.",
+        "billing_hard_limit_reached": "Достигнут лимит расходов API.",
+        "insufficient_quota": "Недостаточно квоты API.",
+    }
+    for value in (code, kind):
+        if isinstance(value, str) and value in limits:
+            return (
+                f"HTTP {response.status_code} · {value} — {limits[value]} Проверьте баланс и лимиты API.",
+                False,
+            )
+    if code == "rate_limit_exceeded" or kind in ("rate_limit_error", "rate_limit_exceeded"):
+        return (
+            "HTTP 429 · rate_limit_exceeded — превышен лимит запросов или токенов. Повторите позже.",
+            True,
+        )
+    return f"HTTP {response.status_code} — проверьте квоту API и частоту запросов.", True
+
+
 def request(config: Connection, url, headers, *, params=None, body=None):
     for attempt in range(config.max_retries + 1):
         delay = 2**attempt
@@ -68,8 +101,10 @@ def request(config: Connection, url, headers, *, params=None, body=None):
             )
             if r.status_code == 403 and not limited:
                 raise err.PermissionDenied("Check API permissions")
-            if attempt == config.max_retries and (limited or r.status_code == 429):
-                raise err.RateLimit("Rate limit reached, retry later")
+            if limited or r.status_code == 429:
+                diagnostic, retryable = rate_limit(r)
+                if not retryable or attempt == config.max_retries:
+                    raise err.RateLimit(diagnostic)
             if attempt == config.max_retries or (
                 not limited and r.status_code not in (408, 429, 500, 502, 503, 504)
             ):

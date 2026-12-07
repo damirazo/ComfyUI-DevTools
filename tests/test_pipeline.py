@@ -136,7 +136,9 @@ def test_inspection(monkeypatch):
         Response.model_validate({"findings": [{"severity": "high"}]})
 
 
-@pytest.mark.parametrize("kind", ["full", "offline", "minimal", "api", "github_openai"])
+@pytest.mark.parametrize(
+    "kind", ["full", "offline", "minimal", "api", "github_openai", "model_comparison"]
+)
 def test_workflow(kind):
     api, ui = graph("offline" if kind == "api" else kind)
     saved = json.loads(
@@ -189,3 +191,29 @@ def test_redaction_and_html():
         "PRIVATE KEY"
         not in rep.inspect_data("-----BEGIN PRIVATE KEY-----\ntext\n-----END PRIVATE KEY-----")[0]
     )
+
+
+def test_sql_loop_checks():
+    from devtools.analyzers import python_ast
+
+    source = """def fetch(conn, key):
+    return conn.execute('SELECT sku FROM lines WHERE id=?', (key,)).fetchall()
+
+def write(conn, rows):
+    for row in rows:
+        conn.execute('INSERT INTO lines VALUES (?)', row)
+        conn.commit()
+
+def read(conn):
+    for (key,) in conn.execute('SELECT id FROM parent'):
+        yield_rows = fetch(conn, key)
+"""
+    assert {(n, code) for n, code, _ in python_ast("example.py", source, "")} == {
+        (7, "sql_commit_in_loop"),
+        (11, "sql_select_in_loop"),
+    }
+    assert len(python_ast("example.py", source, "sql_select_in_loop")) == 1
+    safe = source.replace("        conn.commit()", "    conn.commit()").replace(
+        "fetch(conn, key)", "cached(key)"
+    )
+    assert not python_ast("example.py", safe, "")

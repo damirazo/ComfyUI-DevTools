@@ -5,7 +5,7 @@ from typing import Protocol
 
 from .domain import LLMConfig, Metrics, Response
 from .http import APIError, credential, request
-from .security import InvalidResponse, allowed, redact
+from .security import InvalidResponse, InvalidSchema, allowed, redact
 
 PRESETS = {
     "openai": "https://api.openai.com/v1",
@@ -115,7 +115,7 @@ class Chat:
             try:
                 response = Response.model_validate_json(raw)
             except ValueError:
-                raise InvalidResponse("Expected JSON matching the review schema") from None
+                raise InvalidSchema("Expected JSON matching the review schema") from None
             return response, Metrics(
                 model=self.c.model,
                 seconds=monotonic() - start,

@@ -108,6 +108,20 @@ function dashboard(root, message) {
     badge.dataset.status = gate.status;
     badge.title = gate.reason;
 
+    const failures = results.runs.filter(run => ["error", "unavailable", "incomplete"].includes(run.status));
+    const partial = failures.length > 0 || ["ERROR", "INCOMPLETE"].includes(gate.status);
+    if (partial) {
+        const notice = element("section", null, root, "dt-failure");
+        notice.setAttribute("role", "alert");
+        element("b", "Проверка не завершена", notice);
+        if (!failures.length) element("div", results.warnings[0] || gate.reason, notice);
+        for (const run of failures) {
+            const label = run.source === "llm" ? "AI Reviewer" : "Static Analyzer";
+            const errors = run.errors.map(error => error === "Rate limit reached, retry later"
+                ? "Достигнут лимит API. Проверьте квоту и частоту запросов." : error);
+            element("div", label + " · " + run.reviewer + " — " + (errors.join(" · ") || run.status), notice);
+        }
+    }
     const counters = element("div", null, root, "dt-counts");
     const toolbar = element("div", null, root, "dt-line dt-toolbar");
     element("b", "Замечания", toolbar);
@@ -155,7 +169,10 @@ function dashboard(root, message) {
         for (const counter of counters.children) counter.setAttribute("aria-pressed", String(severity.value === counter.dataset.level));
         visibleCount.textContent = visible.length === issues.length ? "" : visible.length + " из " + issues.length;
         list.replaceChildren();
-        if (!visible.length) element("p", issues.length ? "По этим фильтрам замечаний нет." : "Замечаний нет.", list, "dt-muted");
+        if (!visible.length) {
+            const empty = partial ? "Нет замечаний от завершённых проверок. Результат неполный." : "Замечаний нет.";
+            element("p", issues.length ? "По этим фильтрам замечаний нет." : empty, list, "dt-muted");
+        }
         for (const item of visible) finding(list, item);
     }
     severity.onchange = tools.onchange = update;
@@ -196,6 +213,64 @@ function dashboard(root, message) {
     const details = element("details", null, root, "dt-more");
     element("summary", "Исходный JSON", details);
     element("pre", JSON.stringify(report, null, 2), details);
+}
+
+function comparison(root, raw) {
+    const {head, preset, rows, reference} = JSON.parse(raw);
+    const header = element("header", null, root, "dt-line");
+    icon(header, "branch");
+    const title = element("div", null, header);
+    element("b", "Сравнение моделей", title);
+    element("div", preset + " · " + head.slice(0, 12), title, "dt-muted").title = head;
+    copy(header, "JSON", raw);
+    const scroll = element("div", null, root, "dt-grid-scroll");
+    const table = element("table", null, scroll);
+    const labels = ["Модель", "Эталон", "Ссылки", "Без подтвержд.", "JSON", "Время, с", "Ток/с", "VRAM, МиБ"];
+    const tr = element("tr", null, element("thead", null, table));
+    for (const label of labels) element("th", label, tr);
+    const body = element("tbody", null, table);
+    const marks = {success:"Завершено", error:"Ошибка", incomplete:"Неполно", disabled:"Отключено"};
+    const failures = rows.filter(r => r.status !== "success");
+    for (const row of rows) {
+        const line = element("tr", null, body);
+        const cell = element("td", null, line);
+        element("b", row.model, cell);
+        const ok = row.status === "success";
+        const status = row.warnings.length && ok ? "Есть ограничения" : marks[row.status] ?? row.status;
+        element("div", status, cell, ok ? "dt-muted" : "dt-bad");
+        const count = row.findings.length;
+        const verified = row.findings.filter(f => f.validation_status === "verified").length;
+        const values = [
+            row.matches ? row.matches.length + "/" + reference.length : null,
+            ok ? verified + "/" + count : null, ok ? count - verified : null,
+            row.schema_valid == null ? null : row.schema_valid ? "Да" : "Нет",
+            row.seconds.toFixed(2), row.tokens_per_second, row.gpu_peak_mib,
+        ];
+        for (const value of values) element("td", value ?? "—", line);
+    }
+    if (failures.length) {
+        const box = element("section", null, root, "dt-failure");
+        element("b", "Не завершено проверок · " + failures.length, box);
+        for (const row of failures) element("div", row.model + " — " + (row.errors.join(" · ") || row.status), box);
+        if (failures.some(row => row.provider === "lm_studio")) {
+            element("div", "Проверьте сервер LM Studio, идентификатор модели, контекст и тайм-аут.", box);
+        }
+    }
+    element("p", reference.length
+        ? "Эталон — совпадения по теме и проверенной строке. Ссылка на код не доказывает вывод модели."
+        : "Для этого коммита нет эталона. Доступны проверка ссылок и метрики.", root, "dt-muted");
+    for (const row of rows) {
+        const card = element("details", null, root, "dt-model");
+        element("summary", row.model + " · " + (row.status === "success" ? "Замечания: " + row.findings.length : marks[row.status]), card);
+        element("p", [row.provider, ...new Set(row.modes), "Выходных токенов: " + (row.output_tokens ?? "—")].join(" · "), card, "dt-muted");
+        for (const warning of row.warnings) element("p", warning, card, "dt-warning");
+        if (row.matches) {
+            for (const item of reference) element("div", (row.matches.includes(item) ? "✓  " : "—  ") + item, card);
+        }
+        const list = element("div", null, card, "dt-list");
+        for (const issue of row.findings) finding(list, issue);
+    }
+    element("p", "Ток/с учитывает полное время запросов. VRAM — наблюдаемый пик всей GPU 0. Прочерк означает отсутствие данных.", root, "dt-muted");
 }
 
 function dynamic(node, type) {
@@ -242,7 +317,8 @@ app.registerExtension({
         if (["DevToolsGit","DevToolsLLM","DevToolsReviewer"].includes(type)) dynamic(node,type);
         const inspector = type === "DevToolsInspector";
         const reviewer = type === "DevToolsReviewer";
-        if (!inspector && !reviewer && type !== "DevToolsDashboard") return;
+        const compare = type === "DevToolsComparison";
+        if (!inspector && !reviewer && !compare && type !== "DevToolsDashboard") return;
         let panel;
         if (!reviewer) {
             panel = document.createElement("section");
@@ -250,13 +326,14 @@ app.registerExtension({
             panel.textContent = "Запустите граф, чтобы увидеть результаты.";
             panel.addEventListener("wheel", e => e.stopPropagation());
             node.addDOMWidget("review", "DEVTOOLS_VIEW", panel, {serialize:false, hideOnZoom:false});
-            node.setSize([inspector ? 460 : 780, inspector ? 380 : 890]);
+            node.setSize(compare ? [1040, 990] : [inspector ? 460 : 780, inspector ? 380 : 890]);
         }
         const previous = node.onExecuted;
         node.onExecuted = function(message) {
             previous?.apply(this, arguments);
             if (reviewer) { node.title = message.summary[0]; return; }
             panel.replaceChildren();
+            if (compare) return comparison(panel, message.comparison[0]);
             if (!inspector) return dashboard(panel, message);
             element("b", message.bytes[0] + " bytes", panel);
             copy(panel,"Copy",message.text[0]);

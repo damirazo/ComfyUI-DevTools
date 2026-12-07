@@ -140,3 +140,23 @@
     .dt-dashboard .dt-counts button {padding: 4px 1px; font-size: 12px}
     .dt-dashboard footer {font-size: 12px}
 }
+
+.dt-dashboard .dt-failure {
+    margin: 14px 0;
+    padding: 12px 14px;
+    border-left: 3px solid #ed664f;
+    border-radius: 6px;
+    background: color-mix(in srgb, #ed664f 10%, var(--dt-bg));
+}
+.dt-dashboard .dt-failure div {margin-top: 5px}
+
+.dt-dashboard header button {margin-left: auto}
+.dt-dashboard .dt-grid-scroll {overflow-x: auto; margin-top: 14px}
+.dt-grid-scroll table {width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums}
+.dt-grid-scroll :is(th, td) {text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--dt-line); white-space: nowrap}
+.dt-grid-scroll :is(th, td):first-child {text-align: left; white-space: normal; min-width: 145px}
+.dt-grid-scroll th {font-size: 12px; color: var(--dt-muted); background: var(--dt-hover)}
+.dt-grid-scroll .dt-bad {color: color-mix(in srgb, #ed664f 75%, var(--dt-text))}
+.dt-dashboard .dt-model {border: 1px solid var(--dt-line); margin-top: 9px; padding: 10px 14px; border-radius: 9px}
+.dt-dashboard .dt-model > summary {font-weight: 600; cursor: pointer}
+.dt-model .dt-list {margin-top: 12px}

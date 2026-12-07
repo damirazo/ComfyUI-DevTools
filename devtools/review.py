@@ -4,7 +4,7 @@ from time import monotonic
 
 from .domain import Context, Diff, Files, Findings, Gate, Issue, LLMConfig, Run
 from .llm import llm_provider, strict_schema
-from .security import ReviewError, redact
+from .security import InvalidSchema, ReviewError, redact
 from .services import chunks, matches, tokens
 
 LEVELS = ["info", "minor", "major", "critical"]
@@ -77,6 +77,8 @@ def review(
                     if data["location"]:
                         data["location"]["file"] = redact(data["location"]["file"])
                     out.findings.append(Issue(**data, source="llm", reviewer=preset))
+            if run.metrics:
+                run.schema_valid = True
             out = merge(out)
             if len(out.findings) > max_findings:
                 out.warnings.append("Finding limit reached")
@@ -91,6 +93,8 @@ def review(
             IndexError,
         ) as e:
             run.status = "error"
+            if isinstance(e, InvalidSchema):
+                run.schema_valid = False
             run.errors.append(
                 str(e)
                 if isinstance(e, ReviewError)

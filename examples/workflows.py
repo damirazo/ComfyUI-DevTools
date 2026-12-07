@@ -80,7 +80,8 @@ def graph(kind):
 
     full = kind == "full"
     mini = kind == "minimal"
-    live = kind == "github_openai"
+    comparison = kind == "model_comparison"
+    live = kind == "github_openai" or comparison
     git_options = (
         dict(provider="github", repository="damirazo/devtools-orders-demo")
         if live
@@ -103,7 +104,8 @@ def graph(kind):
         if live
         else dict(provider="fixture")
     )
-    llm = add("LLM", 1260, 950, **model_options)
+    if not comparison:
+        llm = add("LLM", 1260, 950, **model_options)
     optional = {}
     if not mini:
         optional["requirements"] = add("Requirements", 420, 490, cs=c)
@@ -111,6 +113,33 @@ def graph(kind):
             "Rules", 840, 490, git=g, cs=c, framework="SQLite" if live else "Django REST Framework"
         )
     ctx = add("Context", 1680, 420, cs=c, diff=d, files=f, **optional)
+    if comparison:
+        models = [
+            add(
+                "LLM",
+                2100,
+                460 * i,
+                provider="lm_studio",
+                model=name,
+                timeout=300.0,
+                max_retries=0,
+                max_output_tokens=8192,
+                temperature=0.3,
+            )
+            for i, name in enumerate(("gpt-oss-20b", "qwen/qwen3.8-27b", "google/gemma-4-e4b"))
+        ]
+        add("Comparison", 2580, 80, ctx=ctx, a=models[0], b=models[1], c=models[2])
+        nodes[-1]["size"] = [1040, 990]
+        for title, x, w, h, color in [
+            ("GitHub · PR #1", -40, 1240, 1015, "#37648a"),
+            ("Контекст", 1220, 840, 1015, "#26736d"),
+            ("LM Studio", 2060, 410, 1460, "#74578d"),
+            ("Сравнение", 2510, 1180, 1260, "#596471"),
+        ]:
+            groups.append(
+                dict(title=title, bounding=[x, -95, w, h], color=color, font_size=24, flags={})
+            )
+        return api, workflow(nodes, links, groups, 0.29)
     profiles = ["requirements", "architecture", "orm", "tests", "quality"] if full else ["quality"]
     if live:
         profiles = ["requirements"]
@@ -151,20 +180,24 @@ def graph(kind):
         groups.append(
             dict(title=label, bounding=[x, -95, w, h + 95], color=color, font_size=24, flags={})
         )
-    return api, dict(
+    return api, workflow(nodes, links, groups, 0.21)
+
+
+def workflow(nodes, links, groups, scale):
+    return dict(
         last_node_id=len(nodes),
         last_link_id=len(links),
         nodes=nodes,
         links=links,
         groups=groups,
         config={},
-        extra={"ds": {"scale": 0.21, "offset": [345, 525]}},
+        extra={"ds": {"scale": scale, "offset": [345, 525]}},
         version=0.4,
     )
 
 
 if __name__ == "__main__":
-    for kind in ("full", "minimal", "offline", "api", "github_openai"):
+    for kind in ("full", "minimal", "offline", "api", "github_openai", "model_comparison"):
         api, ui = graph("offline" if kind == "api" else kind)
         (ROOT / f"code_review_{kind}.json").write_text(
             json.dumps(api if kind == "api" else ui, indent=2, ensure_ascii=False) + "\n",
