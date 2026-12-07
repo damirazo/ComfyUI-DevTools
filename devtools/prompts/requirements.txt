@@ -1,0 +1,1 @@
+Check each requirement and acceptance criterion for coverage, contradictions, omitted scenarios and unrelated scope changes.

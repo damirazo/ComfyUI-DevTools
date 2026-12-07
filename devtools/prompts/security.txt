@@ -1,0 +1,1 @@
+Review for leaked credentials, broken authorization, insufficient validation, unsafe input handling and unsafe APIs. Only identify problems and recommend safe remediation.

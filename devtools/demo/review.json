@@ -1,0 +1,92 @@
+{
+  "orm": {
+    "findings": [
+      {
+        "severity": "major",
+        "category": "performance",
+        "title": "N+1",
+        "description": "Сериализатор читает customer.username для каждого заказа.",
+        "suggestion": "Добавить select_related для customer.",
+        "evidence": "queryset = Order.objects.all()",
+        "location": {
+          "file": "orders/views.py",
+          "start_line": 11,
+          "end_line": 11,
+          "side": "new"
+        }
+      }
+    ]
+  },
+  "architecture": {
+    "findings": [
+      {
+        "severity": "major",
+        "category": "consistency",
+        "title": "Нет транзакции",
+        "description": "Ошибка записи позиции оставит заказ без позиций.",
+        "suggestion": "Обернуть операцию в transaction.atomic.",
+        "evidence": "order = serializer.save()",
+        "location": {
+          "file": "orders/views.py",
+          "start_line": 14,
+          "end_line": 14,
+          "side": "new"
+        }
+      }
+    ]
+  },
+  "quality": {
+    "findings": [
+      {
+        "severity": "major",
+        "category": "correctness",
+        "title": "Повтор запроса",
+        "description": "Повторный ключ вызывает конфликт уникальности.",
+        "suggestion": "Использовать get_or_create по ключу.",
+        "evidence": "order = serializer.save()",
+        "location": {
+          "file": "orders/views.py",
+          "start_line": 14,
+          "end_line": 14,
+          "side": "new"
+        }
+      }
+    ]
+  },
+  "requirements": {
+    "findings": [
+      {
+        "severity": "major",
+        "category": "scope",
+        "title": "Лишние операции",
+        "description": "ModelViewSet допускает удаление и изменение заказа.",
+        "suggestion": "Разрешить только создание, список и чтение.",
+        "evidence": "class Orders(viewsets.ModelViewSet):",
+        "location": {
+          "file": "orders/views.py",
+          "start_line": 9,
+          "end_line": 9,
+          "side": "new"
+        }
+      }
+    ]
+  },
+  "tests": {
+    "findings": [
+      {
+        "severity": "minor",
+        "category": "testing",
+        "title": "Нет теста пустого заказа",
+        "description": "Нет проверки отклонения пустого списка позиций.",
+        "suggestion": "Добавить тест на HTTP 400.",
+        "evidence": "for item in self.request.data[\"items\"]:",
+        "location": {
+          "file": "orders/views.py",
+          "start_line": 15,
+          "end_line": 15,
+          "side": "new"
+        }
+      }
+    ]
+  }
+}

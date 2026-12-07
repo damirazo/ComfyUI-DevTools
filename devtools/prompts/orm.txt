@@ -1,0 +1,1 @@
+Review Django ORM, DRF and SQLAlchemy for N+1, excess data, inefficient queries, migrations, transactions, concurrency, integrity and idempotency. Do not claim missing indexes or performance defects without evidence.

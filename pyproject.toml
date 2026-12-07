@@ -1,0 +1,30 @@
+[project]
+name = "ComfyUI-DevTools"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.7,<3", "httpx>=0.27,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["devtools/demo", ".smoke", ".test-data"]
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B","PLW1510"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/smoke_comfy.py" = ["E402"]
+
+[tool.setuptools]
+packages = ["devtools"]
+
+[tool.setuptools.package-data]
+devtools = ["prompts/*.txt", "demo/*.json", "demo/*/*.py"]

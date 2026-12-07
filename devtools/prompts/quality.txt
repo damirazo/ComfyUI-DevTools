@@ -1,0 +1,1 @@
+Check readability, complexity, duplication, typing, error handling, dead code, language semantics and correctness.

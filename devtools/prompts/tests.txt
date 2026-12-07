@@ -1,0 +1,1 @@
+Check requirement coverage, positive and negative cases, boundaries, assertions, exceptions, overmocking, idempotency, concurrency and missing scenarios.

@@ -1,0 +1,1 @@
+Check responsibility, coupling, boundaries, dependency direction, duplication, unnecessary abstraction, architectural conventions and backwards compatibility.

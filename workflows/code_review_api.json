@@ -1,0 +1,280 @@
+{
+  "1": {
+    "class_type": "DevToolsGit",
+    "inputs": {
+      "provider": "fixture",
+      "base_url": "",
+      "repository": "broken",
+      "token_env_var": "",
+      "local_path": "",
+      "timeout": 30.0,
+      "max_retries": 2,
+      "refresh": 0
+    }
+  },
+  "2": {
+    "class_type": "DevToolsChangeset",
+    "inputs": {
+      "git": [
+        "1",
+        0
+      ],
+      "number": 1,
+      "base": "main",
+      "head": "HEAD",
+      "mode": "refs",
+      "refresh": 0
+    }
+  },
+  "3": {
+    "class_type": "DevToolsDiff",
+    "inputs": {
+      "git": [
+        "1",
+        0
+      ],
+      "cs": [
+        "2",
+        0
+      ],
+      "include": "*",
+      "exclude": "",
+      "max_files": 50,
+      "max_diff_bytes": 300000,
+      "generated": false,
+      "binary": true
+    }
+  },
+  "4": {
+    "class_type": "DevToolsFiles",
+    "inputs": {
+      "git": [
+        "1",
+        0
+      ],
+      "cs": [
+        "2",
+        0
+      ],
+      "diff": [
+        "3",
+        0
+      ],
+      "additional": "",
+      "include": "*",
+      "exclude": "",
+      "tests": true,
+      "parents": true,
+      "max_files": 50,
+      "max_bytes": 100000,
+      "max_total": 500000
+    }
+  },
+  "5": {
+    "class_type": "DevToolsLLM",
+    "inputs": {
+      "provider": "fixture",
+      "base_url": "",
+      "model": "",
+      "api_key_env_var": "",
+      "temperature": 0.0,
+      "max_output_tokens": 2048,
+      "context_budget": 16000,
+      "timeout": 30.0,
+      "max_retries": 2,
+      "structured_output_mode": "auto",
+      "seed": -1
+    }
+  },
+  "6": {
+    "class_type": "DevToolsRequirements",
+    "inputs": {
+      "mode": "combined",
+      "title": "",
+      "description": "",
+      "acceptance": "",
+      "constraints": "",
+      "cs": [
+        "2",
+        0
+      ]
+    }
+  },
+  "7": {
+    "class_type": "DevToolsRules",
+    "inputs": {
+      "additional": "",
+      "paths": "",
+      "language": "Python",
+      "framework": "Django REST Framework",
+      "load_repository": true,
+      "git": [
+        "1",
+        0
+      ],
+      "cs": [
+        "2",
+        0
+      ]
+    }
+  },
+  "8": {
+    "class_type": "DevToolsContext",
+    "inputs": {
+      "cs": [
+        "2",
+        0
+      ],
+      "diff": [
+        "3",
+        0
+      ],
+      "budget": 16000,
+      "strategy": "full",
+      "files": [
+        "4",
+        0
+      ],
+      "requirements": [
+        "6",
+        0
+      ],
+      "rules": [
+        "7",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "DevToolsReviewer",
+    "inputs": {
+      "ctx": [
+        "8",
+        0
+      ],
+      "llm": [
+        "5",
+        0
+      ],
+      "preset": "quality",
+      "custom": "",
+      "enabled": true,
+      "max_findings": 20,
+      "language": "ru",
+      "instructions": "",
+      "refresh": 0
+    }
+  },
+  "10": {
+    "class_type": "DevToolsStatic",
+    "inputs": {
+      "files": [
+        "4",
+        0
+      ],
+      "diff": [
+        "3",
+        0
+      ],
+      "analyzer": "python_ast",
+      "configuration": "",
+      "enabled": true,
+      "changed_only": true
+    }
+  },
+  "11": {
+    "class_type": "DevToolsMerge",
+    "inputs": {
+      "a": [
+        "9",
+        0
+      ],
+      "b": [
+        "10",
+        0
+      ]
+    }
+  },
+  "12": {
+    "class_type": "DevToolsValidate",
+    "inputs": {
+      "findings": [
+        "11",
+        0
+      ],
+      "diff": [
+        "3",
+        0
+      ],
+      "files": [
+        "4",
+        0
+      ],
+      "mode": "standard"
+    }
+  },
+  "13": {
+    "class_type": "DevToolsGate",
+    "inputs": {
+      "findings": [
+        "12",
+        0
+      ],
+      "max_critical": 0,
+      "max_major": 0,
+      "max_minor": 10,
+      "require_static": true,
+      "require_requirements": false,
+      "fail_incomplete": true,
+      "block_llm": false
+    }
+  },
+  "14": {
+    "class_type": "DevToolsReport",
+    "inputs": {
+      "cs": [
+        "2",
+        0
+      ],
+      "findings": [
+        "12",
+        0
+      ],
+      "gate": [
+        "13",
+        0
+      ],
+      "language": "ru",
+      "execution": true,
+      "requirements": [
+        "6",
+        0
+      ],
+      "context_stats": [
+        "8",
+        2
+      ]
+    }
+  },
+  "15": {
+    "class_type": "DevToolsDashboard",
+    "inputs": {
+      "report": [
+        "14",
+        0
+      ]
+    }
+  },
+  "16": {
+    "class_type": "DevToolsExport",
+    "inputs": {
+      "report": [
+        "14",
+        0
+      ],
+      "prefix": "review",
+      "fmt": "json",
+      "enabled": true
+    }
+  }
+}

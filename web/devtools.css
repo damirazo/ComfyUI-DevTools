@@ -1,0 +1,142 @@
+.dt-review {
+    --dt-bg: var(--comfy-menu-bg, #222);
+    --dt-text: var(--fg-color, #e5e5e5);
+    --dt-muted: color-mix(in srgb, var(--dt-text) 81%, var(--dt-bg));
+    --dt-line: color-mix(in srgb, var(--dt-text) 18%, var(--dt-bg));
+    --dt-hover: color-mix(in srgb, var(--dt-text) 6%, var(--dt-bg));
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    container-type: inline-size;
+    background: var(--dt-bg);
+    color: var(--dt-text);
+    border: 1px solid var(--dt-line);
+    border-radius: 16px;
+    font: 14px/1.42 "Segoe UI", system-ui, sans-serif;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+.dt-review * {box-sizing: border-box; min-width: 0}
+.dt-review p {margin: 10px 0}
+.dt-review b {font-weight: 650}
+.dt-review pre {
+    margin: 10px 0;
+    white-space: pre-wrap;
+    background: var(--dt-hover);
+    border-radius: 6px;
+    padding: 10px;
+    font: 13px/1.5 ui-monospace, Consolas, monospace;
+}
+.dt-review svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
+.dt-review :is(button,select,summary) {cursor: pointer; user-select: none}
+.dt-review :is(button,select) {
+    font: inherit;
+    background: var(--dt-bg);
+    color: inherit;
+    padding: 5px 9px;
+    border: 1px solid var(--dt-line);
+    border-radius: 20px;
+    max-width: 100%;
+}
+.dt-review button {display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600}
+.dt-review :is(button,select):hover, .dt-review button[aria-expanded=true] {background: var(--dt-hover)}
+.dt-review :focus-visible {outline: 2px solid #5499ec; outline-offset: 2px}
+.dt-review .dt-muted {color: var(--dt-muted)}
+.dt-review .dt-line {display: flex; align-items: center; gap: 10px}
+.dt-dashboard header {padding: 3px 0 20px; border-bottom: 1px solid var(--dt-line)}
+.dt-dashboard header > svg {width: 22px; height: 22px}
+.dt-dashboard header b, .dt-toolbar b, .dt-issue summary b {font-size: 16px}
+.dt-dashboard .dt-badge {
+    --accent: #ed7b18;
+    margin-left: auto;
+    border-radius: 20px;
+    padding: 3px 8px;
+    background: color-mix(in srgb, var(--accent) 15%, var(--dt-bg));
+    color: color-mix(in srgb, var(--accent) 83%, var(--dt-text));
+    text-align: center;
+    font-size: 12px;
+    font-weight: 650;
+    flex-shrink: 0;
+}
+.dt-dashboard [data-status=PASSED] {--accent: #28ae79}
+.dt-dashboard [data-status=ERROR] {--accent: #ed4444}
+.dt-dashboard [data-status=NEEDS_HUMAN_REVIEW] {--accent: #d6a11a}
+.dt-dashboard [data-level=critical] {--level: #ff3939}
+.dt-dashboard [data-level=major] {--level: #ff630b}
+.dt-dashboard [data-level=minor] {--level: #e9a000}
+.dt-dashboard [data-level=info] {--level: #8196b0}
+.dt-dashboard .dt-counts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 15px 0;
+    border-bottom: 1px solid var(--dt-line);
+}
+.dt-dashboard .dt-counts button {
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    border-color: transparent;
+    font-weight: 400;
+    color: var(--dt-muted);
+    gap: 1px;
+}
+.dt-dashboard .dt-counts strong {font-size: 24px; font-weight: 600; color: var(--level)}
+.dt-dashboard .dt-counts button[aria-pressed=true] {background: color-mix(in srgb, var(--level) 11%, transparent); border-color: var(--level)}
+.dt-dashboard .dt-toolbar {margin: 18px 0 12px}
+.dt-dashboard .dt-toggle {margin-left: auto; padding: 7px; border: 0; color: var(--dt-muted)}
+.dt-dashboard .dt-toolbar select {width: 145px; padding: 4px 9px}
+.dt-dashboard .dt-tools:not([hidden]) {display: flex; gap: 7px; flex-wrap: wrap; margin: 12px 0}
+.dt-dashboard .dt-tools select {flex: 1 1 120px}
+.dt-dashboard .dt-list {display: grid; gap: 12px}
+.dt-dashboard .dt-issue {padding: 0 12px; border: 1px solid var(--dt-line); border-radius: 9px}
+.dt-dashboard .dt-issue[open] {padding-bottom: 11px}
+.dt-dashboard .dt-issue summary {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    list-style: none;
+    padding: 12px 0;
+}
+.dt-dashboard .dt-issue summary::-webkit-details-marker {display: none}
+.dt-dashboard .dt-issue summary .dt-muted {margin-top: 4px}
+.dt-dashboard .dt-issue summary svg {margin-top: 3px; color: var(--level)}
+.dt-dashboard .dt-issue summary svg:last-child {margin-left: auto; color: var(--dt-muted)}
+.dt-dashboard .dt-issue[open] summary svg:last-child {transform: rotate(180deg)}
+.dt-dashboard .dt-issue summary + p {margin-top: 0}
+.dt-dashboard .dt-issue:has(summary:hover) {border-color: var(--dt-muted)}
+.dt-dashboard .dt-issue .dt-line {justify-content: space-between; flex-wrap: wrap}
+.dt-dashboard .dt-issue button {border: 0; padding: 4px 8px}
+.dt-dashboard footer {
+    margin-top: 20px;
+    padding: 18px 0 4px;
+    border-top: 1px solid var(--dt-line);
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 8px;
+}
+.dt-dashboard footer b {display: block; font-size: 18px; margin-top: 8px}
+.dt-dashboard .dt-warning {padding-left: 10px; border-left: 3px solid #e9a000}
+.dt-dashboard .dt-more {margin-top: 12px; border-top: 1px solid var(--dt-line); padding-top: 12px}
+.dt-dashboard .dt-more summary {color: var(--dt-muted); font-weight: 600}
+@container (max-width: 460px) {
+    .dt-dashboard header {flex-wrap: wrap}
+    .dt-dashboard header > div {flex: 1 1 75%}
+    .dt-dashboard .dt-badge {margin-left: 32px}
+    .dt-dashboard .dt-toolbar {flex-wrap: wrap; gap: 5px}
+    .dt-dashboard .dt-toolbar select {width: 95px}
+    .dt-dashboard .dt-counts button {padding: 4px 1px; font-size: 12px}
+    .dt-dashboard footer {font-size: 12px}
+}
