@@ -22,6 +22,11 @@ assert asyncio.run(nodes.load_custom_node(str(root)))
 assert len([n for n in nodes.NODE_CLASS_MAPPINGS if n.startswith("DevTools")]) >= 30
 server = SimpleNamespace(client_id=None, send_sync=lambda *args: None, last_node_id=None)
 executor = execution.PromptExecutor(server, cache_args={"ram": 0, "ram_inactive": 0, "lru": 0})
+# Validate the live preset without making external requests or spending API credits.
+live_api, _ = graph("github_openai")
+valid = asyncio.run(execution.validate_prompt("github_openai", live_api, None))
+assert valid[0] and not valid[3], valid
+
 for kind in ("minimal", "offline", "full", "fixed", "lazy"):
     api, _ = graph("full" if kind == "fixed" else kind)
     if kind == "fixed":

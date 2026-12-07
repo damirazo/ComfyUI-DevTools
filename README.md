@@ -58,12 +58,23 @@ python -m pip install -r custom_nodes/ComfyUI-DevTools/requirements.txt
 
 | Файл | Назначение |
 |---|---|
+| [GitHub + OpenAI](workflows/code_review_github_openai.json) | [PR №1 в devtools-orders-demo](https://github.com/damirazo/devtools-orders-demo/pull/1), проверка требований через GPT-5.4 mini, Python AST, валидация и отчёт |
 | [Full](workflows/code_review_full.json) | 20 узлов, пять ревьюеров, Ruff, валидация, Quality Gate, Dashboard и экспорт JSON |
 | [Minimal](workflows/code_review_minimal.json) | 12 узлов, один ревьюер и Python AST. Без отдельной проверки ссылок замечания сохраняют статус unverified |
 | [Offline](workflows/code_review_offline.json) | Один Code Quality Reviewer, Python AST, требования, правила, проверка ссылок и экспорт. Ожидается одно major, затем PASSED |
 | [API](workflows/code_review_api.json) | Входной словарь prompt для Offline. Используйте клиент ниже |
 
-Все графы стартуют с fixture. Для реального проекта выберите Git и LLM в двух конфигурационных узлах. Вызов fixture LLM для реального кода отмечается как неполное ревью. Можно отключить ненужных ревьюеров через enabled и снять соответствующие обязательные проверки в Quality Gate.
+Остальные четыре графа стартуют с fixture. Для реального проекта выберите Git и LLM в двух конфигурационных узлах. Вызов fixture LLM для реального кода отмечается как неполное ревью. Можно отключить ненужных ревьюеров через enabled и снять соответствующие обязательные проверки в Quality Gate.
+
+## Живое демо с GitHub и OpenAI
+
+В [открытом PR №1](https://github.com/damirazo/devtools-orders-demo/pull/1) добавлено создание заказов на Python и SQLite. Материалы синтетические, а описание PR, SHA, diff, правила и файлы загружаются из GitHub при запуске. Токен GitHub для публичного проекта не нужен.
+
+1. Остановите предыдущий экземпляр ComfyUI. В папке расширения выполните `python examples/launch_openai.py` в окружении, где доступны `httpx` и команда `comfy`.
+2. Если не задана `DEVTOOLS_OPENAI_API_KEY` или `OPENAI_API_KEY`, введите [ключ OpenAI API](https://platform.openai.com/api-keys) в скрытом приглашении терминала. Скрипт проверяет доступ к модели и запускает `comfy launch`. Для проверки без запуска используйте `--check`. Проверка модели не гарантирует наличие квоты на генерацию.
+3. Откройте [code_review_github_openai.json](workflows/code_review_github_openai.json) и запустите граф. В Review Dashboard сопоставьте замечания с критериями PR. Проверьте повтор ключа запроса, поведение при ошибке во второй позиции и число SQL-запросов при выдаче списка.
+
+**Расходы и доступ.** Граф отправляет контекст PR в OpenAI. Генерация оплачивается с API-аккаунта. Настроен один ревьюер с лимитом 4096 выходных токенов без автоматических повторов. Большой diff может разбиться на несколько запросов. Скрипт включает удалённую модель для всего дочернего процесса ComfyUI и ограничивает адреса DevTools API GitHub и OpenAI. Запускайте только доверенные графы. Для возврата к обычной конфигурации завершите процесс и запустите `comfy launch` как обычно. Не вставляйте ключи в форму или JSON.
 
 ## Серверная конфигурация
 

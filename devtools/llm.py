@@ -73,7 +73,10 @@ class Chat:
             if c.provider == "openai"
             else "max_tokens": c.max_output_tokens,
         }
-        if c.seed >= 0:
+        # Use the GPT-5 family's default sampling settings on the official API.
+        if c.provider == "openai" and c.model.startswith("gpt-5"):
+            del body["temperature"]
+        elif c.seed >= 0:
             body["seed"] = c.seed
         if mode != "prompt_only":
             fmt = {"type": mode}

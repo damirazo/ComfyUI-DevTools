@@ -80,17 +80,40 @@ def graph(kind):
 
     full = kind == "full"
     mini = kind == "minimal"
-    g = add("Git", 0, 0, repository="broken")
+    live = kind == "github_openai"
+    git_options = (
+        dict(provider="github", repository="damirazo/devtools-orders-demo")
+        if live
+        else dict(repository="broken")
+    )
+    g = add("Git", 0, 0, **git_options)
     c = add("Changeset", 420, 0, git=g)
     d = add("Diff", 840, 0, git=g, cs=c)
     f = add("Files", 1260, 0, git=g, cs=c, diff=d)
-    llm = add("LLM", 1260, 950, provider="fixture")
+    model_options = (
+        dict(
+            provider="openai",
+            model="gpt-5.4-mini",
+            api_key_env_var="DEVTOOLS_OPENAI_API_KEY",
+            max_output_tokens=4096,
+            timeout=120.0,
+            max_retries=0,
+            structured_output_mode="json_schema",
+        )
+        if live
+        else dict(provider="fixture")
+    )
+    llm = add("LLM", 1260, 950, **model_options)
     optional = {}
     if not mini:
         optional["requirements"] = add("Requirements", 420, 490, cs=c)
-        optional["rules"] = add("Rules", 840, 490, git=g, cs=c, framework="Django REST Framework")
+        optional["rules"] = add(
+            "Rules", 840, 490, git=g, cs=c, framework="SQLite" if live else "Django REST Framework"
+        )
     ctx = add("Context", 1680, 420, cs=c, diff=d, files=f, **optional)
     profiles = ["requirements", "architecture", "orm", "tests", "quality"] if full else ["quality"]
+    if live:
+        profiles = ["requirements"]
     reviews = [
         add("Reviewer", 2100, 440 * j, ctx=ctx, llm=llm, preset=p) for j, p in enumerate(profiles)
     ]
@@ -104,7 +127,7 @@ def graph(kind):
     )
     merge = add("Merge", 2520, 320, **dict(zip("abcdefg", reviews + [static], strict=False)))
     val = merge if mini else add("Validate", 2940, 320, findings=merge, files=f, diff=d)
-    gate = add("Gate", 3360, 320, findings=val, require_requirements=full)
+    gate = add("Gate", 3360, 320, findings=val, require_requirements=full or live)
     report = add(
         "Report",
         3780,
@@ -141,7 +164,7 @@ def graph(kind):
 
 
 if __name__ == "__main__":
-    for kind in ("full", "minimal", "offline", "api"):
+    for kind in ("full", "minimal", "offline", "api", "github_openai"):
         api, ui = graph("offline" if kind == "api" else kind)
         (ROOT / f"code_review_{kind}.json").write_text(
             json.dumps(api if kind == "api" else ui, indent=2, ensure_ascii=False) + "\n",

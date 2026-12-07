@@ -193,3 +193,50 @@ def test_credentials(monkeypatch, http):
     assert llm_provider(c).models() == ["m"]
     assert "sensitive-value" not in c.model_dump_json()
     assert http[1][0][2]["headers"]["Authorization"] == "Bearer sensitive-value"
+
+
+def test_openai_live_preset(http, monkeypatch):
+    from examples.workflows import graph
+
+    api, ui = graph("github_openai")
+    assert api["1"]["inputs"]["repository"] == "damirazo/devtools-orders-demo"
+    assert api["1"]["inputs"]["provider"] == "github"
+    assert not api["1"]["inputs"]["token_env_var"]
+    assert api["2"]["inputs"]["number"] == 1
+    assert api["9"]["inputs"]["preset"] == "requirements"
+    config = LLMConfig(**api["5"]["inputs"])
+    base = "https://api.openai.com/v1"
+    monkeypatch.setenv("DEVTOOLS_LLM_URLS", base)
+    monkeypatch.setenv("DEVTOOLS_ALLOW_REMOTE_LLM", "1")
+    monkeypatch.setenv("DEVTOOLS_URL_DEVTOOLS_OPENAI_API_KEY", base)
+    monkeypatch.setenv("DEVTOOLS_OPENAI_API_KEY", "demo-test-value")
+    http[0].append({"choices": [{"message": {"content": '{"findings":[]}'}}]})
+    llm_provider(config).review("requirements", "test")
+    _, url, opts = http[1][0]
+    assert url == base + "/chat/completions"
+    body = opts["json"]
+    assert body["model"] == "gpt-5.4-mini"
+    assert body["response_format"]["type"] == "json_schema"
+    assert "temperature" not in body and "seed" not in body
+    assert "demo-test-value" not in str((api, ui, body))
+
+
+def test_demo_launcher(monkeypatch):
+    from examples import launch_openai as launcher
+
+    monkeypatch.delenv("DEVTOOLS_ALLOW_REMOTE_LLM", raising=False)
+    env = launcher.configure("mock-openai-key")
+    assert env["DEVTOOLS_URL_DEVTOOLS_OPENAI_API_KEY"] == env["DEVTOOLS_LLM_URLS"] == launcher.BASE
+    assert env["DEVTOOLS_ALLOW_REMOTE_LLM"] == "1"
+    with pytest.raises(PermissionDenied):
+        llm_provider(LLMConfig(provider="openai", model="m"))
+
+    def get(url, **kwargs):
+        assert url == "https://api.openai.com/v1/models/gpt-5.4-mini"
+        assert not kwargs["follow_redirects"] and not kwargs["trust_env"]
+        return httpx.Response(401, text="mock-openai-key")
+
+    monkeypatch.setattr(httpx, "get", get)
+    with pytest.raises(SystemExit, match="HTTP 401") as exc:
+        launcher.check(env[launcher.KEY])
+    assert "mock-openai-key" not in str(exc.value)

@@ -136,7 +136,7 @@ def test_inspection(monkeypatch):
         Response.model_validate({"findings": [{"severity": "high"}]})
 
 
-@pytest.mark.parametrize("kind", ["full", "offline", "minimal", "api"])
+@pytest.mark.parametrize("kind", ["full", "offline", "minimal", "api", "github_openai"])
 def test_workflow(kind):
     api, ui = graph("offline" if kind == "api" else kind)
     saved = json.loads(
